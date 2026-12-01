@@ -1,0 +1,6 @@
+{
+  "name": "Cá Voi Xanh — Mô Phỏng Kỹ Năng Bơi Sinh Tồn",
+  "description": "Ứng dụng mô phỏng 3D tương tác các kỹ năng bơi sinh tồn và phòng chống đuối nước dành cho Thể Thao Học Đường Cá Voi Xanh: Nổi ngửa, Đứng nước và Cứu hộ gián tiếp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

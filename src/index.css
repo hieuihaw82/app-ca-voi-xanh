@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  }
+
+  button,
+  [role="button"],
+  input[type="range"] {
+    touch-action: manipulation;
+  }
+}
+
+.font-kid-display {
+  font-family: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean horizontal swipe containers without visual scrollbar clutter on mobile */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Chunky, kid-friendly tactile aquatic sliders */
+input[type="range"].aqua-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: #bae6fd;
+  border: 1px solid #7dd3fc;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].aqua-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0284c7;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(3, 105, 161, 0.35);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.14s ease;
+}
+
+input[type="range"].aqua-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+  background: #0369a1;
+}
+
+input[type="range"].aqua-slider::-webkit-slider-thumb:active {
+  transform: scale(0.95);
+}
+
+input[type="range"].aqua-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0284c7;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(3, 105, 161, 0.35);
+  cursor: pointer;
+}
+
+/* Larger thumb targets on touchscreens so elementary kids can drag sliders easily */
+@media (pointer: coarse) {
+  input[type="range"].aqua-slider {
+    height: 10px;
+  }
+
+  input[type="range"].aqua-slider::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+  }
+
+  input[type="range"].aqua-slider::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* Playful tactile physical press feedback for kid-friendly buttons */
+.btn-tactile {
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-tactile:active:not(:disabled) {
+    transform: none;
+  }
+}

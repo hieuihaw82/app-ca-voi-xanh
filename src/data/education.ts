@@ -81,6 +81,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   // Mode 1: Back Floating
   {
     id: 'bf-head',
+    icon: '🙂',
     mode: 'back-float',
     anchorKey: 'head',
     label: 'Ngửa đầu giữ đường thở',
@@ -90,6 +91,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   },
   {
     id: 'bf-torso',
+    icon: '⭐',
     mode: 'back-float',
     anchorKey: 'torso',
     label: 'Thả lỏng cơ thể',
@@ -99,6 +101,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   },
   {
     id: 'bf-arms',
+    icon: '🖐️',
     mode: 'back-float',
     anchorKey: 'rightHand',
     label: 'Quạt tay giữ thăng bằng',
@@ -108,6 +111,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   },
   {
     id: 'bf-feet',
+    icon: '🦶',
     mode: 'back-float',
     anchorKey: 'feet',
     label: 'Đạp chân giữ nhịp',
@@ -119,6 +123,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   // Mode 2: Treading Water
   {
     id: 'tw-head',
+    icon: '🙂',
     mode: 'tread-water',
     anchorKey: 'head',
     label: 'Giữ cằm trên mặt nước',
@@ -128,6 +133,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   },
   {
     id: 'tw-hands',
+    icon: '♾️',
     mode: 'tread-water',
     anchorKey: 'rightHand',
     label: 'Quạt tay hình số 8',
@@ -137,6 +143,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   },
   {
     id: 'tw-feet',
+    icon: '🦵',
     mode: 'tread-water',
     anchorKey: 'feet',
     label: 'Đạp chân giữ nhịp',
@@ -148,6 +155,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   // Mode 3: Indirect Rescue
   {
     id: 'ir-post',
+    icon: '🧍',
     mode: 'indirect-rescue',
     anchorKey: 'rescuePost',
     label: 'Đứng vững trên bờ',
@@ -157,6 +165,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   },
   {
     id: 'ir-buoy',
+    icon: '🛟',
     mode: 'indirect-rescue',
     anchorKey: 'buoy',
     label: 'Ném & bám phao cứu sinh',
@@ -166,6 +175,7 @@ export const HOTSPOTS: HotspotInfo[] = [
   },
   {
     id: 'ir-swimmer',
+    icon: '🪢',
     mode: 'indirect-rescue',
     anchorKey: 'torso',
     label: 'Kéo chậm vào thành bể',
@@ -175,86 +185,92 @@ export const HOTSPOTS: HotspotInfo[] = [
   },
 ];
 
+/**
+ * Câu hỏi Thử thách nhanh. Lời hỏi được đọc thành tiếng nên viết ngắn,
+ * dễ nghe với trẻ lớp 1–2. Trẻ trả lời bằng cách chạm vào đúng bộ phận
+ * (nhãn có hình) trên nhân vật 3D.
+ *
+ * NỘI DUNG AN TOÀN — CHỜ GIÁO VIÊN DUYỆT trước khi phát hành.
+ */
 export const CHALLENGE_QUESTIONS: import('../types').ChallengeQuestion[] = [
   {
     id: 'q-bf-head',
     mode: 'back-float',
     recommendedCamera: 'closeup',
     targetHotspotId: 'bf-head',
-    prompt: 'Khi Nổi ngửa, cần chạm vào điểm nào giúp mũi và miệng luôn nổi trên sóng để thở?',
-    hint: 'Nhìn lên phần đầu đang ngửa cằm lên trời nhé!',
+    prompt: 'Khi nổi ngửa, phải ngửa phần nào lên để mũi và miệng thở được?',
+    hint: 'Nhìn lên cái đầu đang ngửa cằm nhé!',
   },
   {
     id: 'q-bf-torso',
     mode: 'back-float',
     recommendedCamera: 'overview',
     targetHotspotId: 'bf-torso',
-    prompt: 'Điểm nào giữ phổi đầy khí như đôi phao tự nhiên giúp con nổi mềm như sao biển?',
-    hint: 'Chạm vào phần thân ngực và bụng đang thả lỏng!',
+    prompt: 'Phần nào cần thả lỏng như chú sao biển để con nổi lâu?',
+    hint: 'Chạm vào phần ngực và bụng!',
   },
   {
     id: 'q-bf-arms',
     mode: 'back-float',
     recommendedCamera: 'overview',
     targetHotspotId: 'bf-arms',
-    prompt: 'Khi nằm ngửa bị nghiêng người, con dùng điểm nào dang rộng quạt nhẹ giữ thăng bằng?',
-    hint: 'Tìm nhãn gắn trên bàn tay đang mở sang ngang!',
+    prompt: 'Khi bị nghiêng người, con dang rộng và quạt nhẹ phần nào?',
+    hint: 'Tìm bàn tay đang mở sang ngang!',
   },
   {
     id: 'q-bf-feet',
     mode: 'back-float',
     recommendedCamera: 'overview',
     targetHotspotId: 'bf-feet',
-    prompt: 'Nếu phần chân hơi chìm sâu khi Nổi ngửa, con cần vẫy nhẹ điểm nào?',
-    hint: 'Quan sát phần bàn chân ở cuối thân người nhé!',
+    prompt: 'Khi chân bị chìm xuống, con vẫy nhẹ phần nào?',
+    hint: 'Nhìn xuống cuối người bơi nhé!',
   },
   {
     id: 'q-tw-head',
     mode: 'tread-water',
     recommendedCamera: 'closeup',
     targetHotspotId: 'tw-head',
-    prompt: 'Khi Đứng nước ở vùng sâu 2.0m, cần giữ điểm nào luôn cao trên mặt nước?',
-    hint: 'Tìm điểm bảo vệ đường thở ở trên mặt nước!',
+    prompt: 'Khi đứng nước ở chỗ sâu, phải giữ phần nào luôn trên mặt nước?',
+    hint: 'Phần giúp con thở được ở trên mặt nước!',
   },
   {
     id: 'q-tw-hands',
     mode: 'tread-water',
     recommendedCamera: 'underwater',
     targetHotspotId: 'tw-hands',
-    prompt: 'Động tác tay nào vẽ đường cong dưới nước tạo lực nâng người khi Đứng nước?',
-    hint: 'Nhìn vào hai bàn tay đang quạt ngang hình số 8 dưới nước!',
+    prompt: 'Phần nào vẽ hình số tám dưới nước để nâng người lên?',
+    hint: 'Nhìn hai bàn tay đang quạt dưới nước!',
   },
   {
     id: 'q-tw-feet',
     mode: 'tread-water',
     recommendedCamera: 'underwater',
     targetHotspotId: 'tw-feet',
-    prompt: 'Ở vùng nước sâu 2.0m, điểm nào đạp xoay tròn liên tục giúp con không bị chìm?',
-    hint: 'Chạm vào phần chân đang đạp giữ nhịp phía dưới!',
+    prompt: 'Phần nào đạp đều như đạp xe để con không bị chìm?',
+    hint: 'Chạm vào đôi chân ở phía dưới!',
   },
   {
     id: 'q-ir-post',
     mode: 'indirect-rescue',
     recommendedCamera: 'overview',
     targetHotspotId: 'ir-post',
-    prompt: 'Thấy bạn gặp nạn ở vùng nước sâu, nguyên tắc số 1 là đứng ở đâu để cứu hộ?',
-    hint: 'Tuyệt đối không nhảy xuống nước — tìm điểm trên thành bể!',
+    prompt: 'Thấy bạn bị đuối nước, con phải đứng ở đâu để giúp bạn?',
+    hint: 'Không nhảy xuống nước! Tìm chỗ trên bờ.',
   },
   {
     id: 'q-ir-buoy',
     mode: 'indirect-rescue',
     recommendedCamera: 'overview',
     targetHotspotId: 'ir-buoy',
-    prompt: 'Vật dụng nào cần ném rơi ngay trước tầm tay để bạn đang hoảng loạn ôm chặt?',
-    hint: 'Tìm chiếc phao cứu sinh màu cam có buộc dây!',
+    prompt: 'Con ném vật gì tới trước mặt bạn để bạn ôm chặt?',
+    hint: 'Tìm chiếc phao màu cam có dây!',
   },
   {
     id: 'q-ir-swimmer',
     mode: 'indirect-rescue',
     recommendedCamera: 'overview',
     targetHotspotId: 'ir-swimmer',
-    prompt: 'Khi bạn đã bám phao, thao tác tiếp theo giúp đưa bạn an toàn về cầu thang là gì?',
-    hint: 'Tìm điểm gắn trên người bạn đang chờ được kéo vào thành bể!',
+    prompt: 'Bạn đã ôm phao rồi. Tiếp theo con làm gì để đưa bạn vào bờ?',
+    hint: 'Tìm sợi dây kéo trên người bạn!',
   },
 ];
-

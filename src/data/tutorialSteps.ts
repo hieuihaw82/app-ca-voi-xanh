@@ -51,10 +51,10 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'step-underwater',
     title: 'Lặn xuống xem kỹ năng Đứng nước',
     instruction:
-      'Để quan sát rõ hai tay quạt hình số 8 và chân đạp giữ nhịp dưới mặt nước, con hãy bấm nút "Dưới nước" hoặc bật "Xuyên nước" nhé!',
-    taskCue: 'Nhấn nút "Dưới nước" hoặc "Xuyên nước" ở thanh điều khiển',
+      'Để thấy rõ hai tay quạt hình số 8 và chân đạp dưới nước, con hãy bấm nút "Nhìn dưới nước" có hình kính lặn nhé!',
+    taskCue: 'Bấm nút 🤿 "Nhìn dưới nước"',
     voiceScript:
-      'Bước ba: Chúng mình cùng học đứng nước ở vùng sâu hai mét! Con hãy bấm nút Dưới nước hoặc bật Xuyên nước ở thanh bên dưới để nhìn rõ hai tay quạt hình số tám nhé!',
+      'Bước ba: Chúng mình cùng học đứng nước ở chỗ sâu hai mét! Con hãy bấm nút Nhìn dưới nước, có hình chiếc kính lặn, để thấy rõ hai tay quạt hình số tám nhé!',
     highlight: 'underwater',
     setupMode: 'tread-water',
     setupCamera: 'overview',
@@ -62,12 +62,12 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     id: 'step-sliders',
-    title: 'Chỉnh tốc độ chậm & tạo gợn sóng',
+    title: 'Xem thật chậm & thử có sóng',
     instruction:
-      'Con muốn xem động tác thật chậm hay thử cảm giác bơi lúc có sóng lăn tăn? Hãy kéo nhẹ thanh "Tốc độ" hoặc "Gợn sóng" bên dưới!',
-    taskCue: 'Kéo thanh trượt "Tốc độ" hoặc "Gợn sóng"',
+      'Con muốn xem động tác thật chậm? Bấm nút chú Rùa 🐢. Muốn thử bơi khi có sóng? Bấm nút Sóng 🌊!',
+    taskCue: 'Bấm nút 🐢 "Xem chậm" hoặc 🌊 "Có sóng"',
     voiceScript:
-      'Tuyệt vời! Bước bốn: Con hãy thử kéo thanh Tốc độ để xem động tác chậm lại, hoặc kéo thanh Gợn sóng để tạo sóng lăn tăn trên mặt bể nhé!',
+      'Tuyệt vời! Bước bốn: Con hãy bấm nút chú Rùa để xem động tác thật chậm, hoặc bấm nút Sóng để thử cảm giác bơi khi mặt nước có sóng nhé!',
     highlight: 'sliders',
   },
   {

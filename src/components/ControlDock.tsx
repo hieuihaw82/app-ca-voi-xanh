@@ -23,6 +23,7 @@ import {
   SKILL_MODES,
 } from '../data/education';
 import { TutorialHighlightTarget } from '../data/tutorialSteps';
+import { PLAYABLE_LEVELS } from '../levels/levels';
 import { CameraPreset, RescuePhase, SkillMode } from '../types';
 import { BuoyAimMeter } from './BuoyAimMeter';
 
@@ -54,7 +55,15 @@ interface ControlDockProps {
   onToggleCollapse: () => void;
   onToggleChallenge: () => void;
   lastRescueMissDirection?: 'short' | 'far' | null;
+  /** Giao diện đầy đủ cho giáo viên; tắt thì chỉ còn nút to cho trẻ. */
+  teacherMode: boolean;
+  onToggleUnderwaterView: () => void;
+  onToggleSlowMotion: () => void;
+  onToggleWaves: () => void;
 }
+
+const SLOW_SPEED_THRESHOLD = 0.75;
+const WAVY_THRESHOLD = 0.5;
 
 const RESCUE_STEPS: { phase: RescuePhase; label: string }[] = [
   { phase: 'throwing', label: 'Ném phao' },
@@ -118,6 +127,10 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onToggleCollapse,
   onToggleChallenge,
   lastRescueMissDirection = null,
+  teacherMode,
+  onToggleUnderwaterView,
+  onToggleSlowMotion,
+  onToggleWaves,
 }) => {
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
 
@@ -266,6 +279,26 @@ export const ControlDock: React.FC<ControlDockProps> = ({
             </div>
           )}
 
+          {!teacherMode && (
+            <KidControls
+              mode={mode}
+              challengeActive={challengeActive}
+              underwaterOn={cameraPreset === 'underwater' || underwaterVisibility}
+              slowOn={speed < SLOW_SPEED_THRESHOLD}
+              wavesOn={turbulence >= WAVY_THRESHOLD}
+              soundEnabled={soundEnabled}
+              tutorialHighlight={tutorialHighlight}
+              onModeChange={onModeChange}
+              onToggleChallenge={onToggleChallenge}
+              onToggleUnderwaterView={onToggleUnderwaterView}
+              onToggleSlowMotion={onToggleSlowMotion}
+              onToggleWaves={onToggleWaves}
+              onToggleSound={onToggleSound}
+            />
+          )}
+
+          {teacherMode && (
+            <>
           {/* Row 1: Horizontal-swipeable Skill Mode Tabs on mobile + Camera Presets & Mobile Settings trigger */}
           <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between">
             {/* Skill Mode Buttons + Quick Challenge CTA (smooth single-row horizontal swipe on phones) */}
@@ -556,7 +589,147 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               </button>
             </div>
           </div>
+            </>
+          )}
         </div>
+      </div>
+    </div>
+  );
+};
+
+interface KidControlsProps {
+  mode: SkillMode;
+  challengeActive: boolean;
+  underwaterOn: boolean;
+  slowOn: boolean;
+  wavesOn: boolean;
+  soundEnabled: boolean;
+  tutorialHighlight: TutorialHighlightTarget | null;
+  onModeChange: (mode: SkillMode) => void;
+  onToggleChallenge: () => void;
+  onToggleUnderwaterView: () => void;
+  onToggleSlowMotion: () => void;
+  onToggleWaves: () => void;
+  onToggleSound: () => void;
+}
+
+/** Thanh điều khiển cho trẻ: ít nút, nút to, có hình, không cần đọc nhiều. */
+const KidControls: React.FC<KidControlsProps> = ({
+  mode,
+  challengeActive,
+  underwaterOn,
+  slowOn,
+  wavesOn,
+  soundEnabled,
+  tutorialHighlight,
+  onModeChange,
+  onToggleChallenge,
+  onToggleUnderwaterView,
+  onToggleSlowMotion,
+  onToggleWaves,
+  onToggleSound,
+}) => {
+  const ring = 'ring-4 ring-amber-400 ring-offset-2 ring-offset-[#f4fbff]';
+  const toggleClass = (on: boolean) =>
+    `btn-tactile font-kid-display flex min-h-[52px] flex-col items-center justify-center gap-0 rounded-2xl border-2 border-b-[4px] px-2 py-1 text-[12px] font-bold leading-tight sm:min-h-[56px] sm:text-[13px] ${
+      on
+        ? 'border-[#0369a1] bg-[#0284c7] text-white'
+        : 'border-sky-200 bg-white text-sky-900 hover:bg-sky-50'
+    }`;
+
+  return (
+    <div className="flex flex-col gap-2 md:flex-row md:items-stretch">
+      {/* Các màn chơi */}
+      <div
+        role="tablist"
+        aria-label="Chọn màn chơi"
+        className="grid flex-1 grid-cols-4 gap-1.5 md:gap-2"
+      >
+        {PLAYABLE_LEVELS.map((level) => {
+          const skill = level.skillMode!;
+          const active = !challengeActive && skill === mode;
+          const theme = MODE_BUTTON_THEMES[skill];
+          return (
+            <button
+              key={level.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onModeChange(skill)}
+              className={`btn-tactile font-kid-display flex min-h-[64px] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-b-[5px] px-1 py-1.5 text-center text-[12px] font-extrabold leading-tight sm:text-sm ${
+                active ? theme.active : theme.idle
+              }`}
+            >
+              <span aria-hidden="true" className="text-2xl leading-none sm:text-[28px]">
+                {level.icon}
+              </span>
+              <span>{level.title}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onToggleChallenge}
+          className={`btn-tactile font-kid-display flex min-h-[64px] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-b-[5px] px-1 py-1.5 text-center text-[12px] font-extrabold leading-tight sm:text-sm ${
+            challengeActive
+              ? 'border-amber-600 bg-amber-400 text-amber-950'
+              : 'border-amber-400 bg-[#fffbeb] text-amber-900 hover:bg-amber-100'
+          } ${tutorialHighlight === 'challenge' ? ring : ''}`}
+        >
+          <span aria-hidden="true" className="text-2xl leading-none sm:text-[28px]">
+            ⚡
+          </span>
+          <span>{challengeActive ? 'Đang thi' : 'Thử thách'}</span>
+        </button>
+      </div>
+
+      {/* Nút xem */}
+      <div className="grid grid-cols-4 gap-1.5 md:w-[300px] md:gap-2">
+        <button
+          type="button"
+          aria-pressed={underwaterOn}
+          onClick={onToggleUnderwaterView}
+          className={`${toggleClass(underwaterOn)} ${
+            tutorialHighlight === 'underwater' ? ring : ''
+          }`}
+        >
+          <span aria-hidden="true" className="text-xl leading-none">🤿</span>
+          <span>Dưới nước</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={slowOn}
+          onClick={onToggleSlowMotion}
+          className={`${toggleClass(slowOn)} ${
+            tutorialHighlight === 'sliders' ? ring : ''
+          }`}
+        >
+          <span aria-hidden="true" className="text-xl leading-none">🐢</span>
+          <span>Xem chậm</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={wavesOn}
+          onClick={onToggleWaves}
+          className={`${toggleClass(wavesOn)} ${
+            tutorialHighlight === 'sliders' ? ring : ''
+          }`}
+        >
+          <span aria-hidden="true" className="text-xl leading-none">🌊</span>
+          <span>Có sóng</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={soundEnabled}
+          aria-label={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
+          onClick={onToggleSound}
+          className={toggleClass(soundEnabled)}
+        >
+          <span aria-hidden="true" className="text-xl leading-none">
+            {soundEnabled ? '🔊' : '🔇'}
+          </span>
+          <span>{soundEnabled ? 'Có tiếng' : 'Tắt tiếng'}</span>
+        </button>
       </div>
     </div>
   );

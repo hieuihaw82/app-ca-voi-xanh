@@ -4,7 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  Target,
+  Volume2,
   X,
 } from 'lucide-react';
 import { HOTSPOTS } from '../data/education';
@@ -26,6 +26,9 @@ interface HotspotOverlayProps {
   challengeWrongIds: Set<string>;
   highlightHotspots?: boolean;
   onSelectHotspot: (id: string | null) => void;
+  /** Đọc to mẹo của nhãn đang mở (cho trẻ chưa đọc thạo). */
+  onSpeakTip: (id: string) => void;
+  isTipSpeaking: boolean;
   registerHotspotHandle: (
     id: string,
     part: keyof HotspotDomHandle,
@@ -43,6 +46,8 @@ export const HotspotOverlay: React.FC<HotspotOverlayProps> = ({
   challengeWrongIds,
   highlightHotspots = false,
   onSelectHotspot,
+  onSpeakTip,
+  isTipSpeaking,
   registerHotspotHandle,
 }) => {
   const activeHotspots = useMemo(
@@ -192,17 +197,23 @@ export const HotspotOverlay: React.FC<HotspotOverlayProps> = ({
               aria-expanded={!challengeActive ? isSelected : undefined}
             >
               <span
-                className={`font-mono-num flex h-5 w-5 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold sm:text-[11px] ${badgeClasses}`}
+                aria-hidden="true"
+                className={`relative flex shrink-0 items-center justify-center rounded-lg leading-none ${
+                  challengeActive ? 'h-8 w-8 text-xl' : 'h-6 w-6 text-base'
+                } ${badgeClasses}`}
               >
-                {isChallengeCorrect || (isDone && !isSelected) ? (
-                  <Check className="h-3.5 w-3.5 stroke-[3]" />
-                ) : challengeActive ? (
-                  <Target className="h-3.5 w-3.5" />
-                ) : (
-                  idx + 1
+                {hotspot.icon}
+                {(isChallengeCorrect || (isDone && !isSelected)) && (
+                  <span className="absolute -right-1.5 -bottom-1.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white">
+                    <Check className="h-2.5 w-2.5 stroke-[4]" />
+                  </span>
                 )}
               </span>
-              <span className="max-w-[116px] truncate sm:max-w-none">
+              <span
+                className={`max-w-[116px] truncate sm:max-w-none ${
+                  challengeActive ? 'text-[13px] font-bold sm:text-sm' : ''
+                }`}
+              >
                 {hotspot.label}
               </span>
             </button>
@@ -241,6 +252,19 @@ export const HotspotOverlay: React.FC<HotspotOverlayProps> = ({
               <X className="h-4 w-4" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => onSpeakTip(selectedHotspot.id)}
+            className={`btn-tactile font-kid-display mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-b-[4px] px-3 py-1.5 text-sm font-bold ${
+              isTipSpeaking
+                ? 'border-emerald-700 bg-emerald-500 text-white'
+                : 'border-[#0369a1] bg-[#0284c7] text-white hover:bg-[#0369a1]'
+            }`}
+          >
+            <Volume2 className="h-5 w-5" />
+            <span>{isTipSpeaking ? 'Cá Voi Xanh đang đọc...' : 'Nghe Cá Voi Xanh đọc'}</span>
+          </button>
 
           <p className="mt-2 text-xs leading-relaxed text-slate-700 sm:mt-2.5 sm:text-[13px]">
             {selectedHotspot.tip}

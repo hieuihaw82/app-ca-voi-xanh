@@ -23,6 +23,8 @@ export interface HotspotInfo {
   id: string;
   mode: SkillMode;
   anchorKey: AnchorKey;
+  /** Biểu tượng hình (emoji) để trẻ chưa đọc thạo vẫn nhận ra. */
+  icon: string;
   label: string;
   title: string;
   tip: string;

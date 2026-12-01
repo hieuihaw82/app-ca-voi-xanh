@@ -9,6 +9,7 @@ import {
   Sparkles,
   Star,
   Trophy,
+  Volume2,
   X,
   Zap,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
   LeaderboardEntry,
   RescuePhase,
 } from '../types';
+import { challengeStars } from '../game/challenge';
 import { qualifiesForTop5 } from '../utils/leaderboard';
 import { BuoyAimMeter } from './BuoyAimMeter';
 import { LeaderboardList } from './LeaderboardModal';
@@ -50,6 +52,9 @@ interface QuickChallengeOverlayProps {
   savedRecordId: string | null;
   savedRank: number | null;
   newlyUnlockedBadgeIds?: BadgeId[];
+  /** Cá Voi Xanh đang đọc câu hỏi (đồng hồ tạm dừng). */
+  isPromptSpeaking: boolean;
+  onReplayPrompt: () => void;
   onChallengeRescueThrow: (aimValue: number) => void;
   onSaveRecord: (playerName: string) => void;
   onRestart: () => void;
@@ -77,6 +82,8 @@ export const QuickChallengeOverlay: React.FC<QuickChallengeOverlayProps> = ({
   savedRecordId,
   savedRank,
   newlyUnlockedBadgeIds = [],
+  isPromptSpeaking,
+  onReplayPrompt,
   onChallengeRescueThrow,
   onSaveRecord,
   onRestart,
@@ -190,10 +197,31 @@ export const QuickChallengeOverlay: React.FC<QuickChallengeOverlayProps> = ({
             />
           </div>
 
-          {/* Question prompt */}
-          <p className="font-kid-display mt-1.5 text-sm font-bold leading-snug text-[#082f49] sm:mt-2 sm:text-base">
-            {currentQuestion.prompt}
-          </p>
+          {/* Câu hỏi: đọc to, có nút nghe lại */}
+          <div className="mt-2 flex items-start gap-2">
+            <button
+              type="button"
+              onClick={onReplayPrompt}
+              aria-label="Nghe lại câu hỏi"
+              className={`btn-tactile flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-[4px] ${
+                isPromptSpeaking
+                  ? 'animate-pulse border-emerald-700 bg-emerald-500 text-white'
+                  : 'border-[#0369a1] bg-[#0284c7] text-white hover:bg-[#0369a1]'
+              }`}
+            >
+              <Volume2 className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <p className="font-kid-display text-base font-bold leading-snug text-[#082f49] sm:text-lg">
+                {currentQuestion.prompt}
+              </p>
+              {isPromptSpeaking && (
+                <p className="text-[11px] font-semibold text-emerald-700">
+                  Cá Voi Xanh đang đọc câu hỏi, đồng hồ chờ con nghe xong...
+                </p>
+              )}
+            </div>
+          </div>
 
           {/* Climax Buoy-Aiming Mini-Game for Final Rescue Round */}
           {isRescueThrowRound && (
@@ -226,7 +254,7 @@ export const QuickChallengeOverlay: React.FC<QuickChallengeOverlayProps> = ({
             </div>
           ) : !isRescueThrowRound ? (
             <div className="mt-1.5 text-[11px] font-medium text-sky-700">
-              Cẩn thận! Nhấn sai hoặc hết giờ sẽ mất 1 tim — tốc độ đang tăng dần!
+              Chạm vào đúng nhãn có hình trên bạn bơi nhé! Chạm sai mất 1 tim.
             </div>
           ) : null}
         </div>
@@ -235,12 +263,7 @@ export const QuickChallengeOverlay: React.FC<QuickChallengeOverlayProps> = ({
   }
 
   // Summary celebration modal card + Top 5 Reflex Leaderboard
-  const starCount =
-    correctCount === totalQuestions
-      ? 3
-      : correctCount >= Math.ceil(totalQuestions * 0.65)
-      ? 2
-      : 1;
+  const starCount = challengeStars(correctCount, totalQuestions);
 
   const rankTitle =
     starCount === 3

@@ -15,10 +15,26 @@ import {
   ChallengeFeedback,
   QuickChallengeOverlay,
 } from './components/QuickChallengeOverlay';
+import { HoldButton } from './components/HoldButton';
 import { ACHIEVEMENT_BADGES, PROFILE_AVATARS } from './data/badges';
-import { CHALLENGE_QUESTIONS, HOTSPOTS, SKILL_MODES } from './data/education';
+import { HOTSPOTS, SKILL_MODES } from './data/education';
 import { TUTORIAL_STEPS } from './data/tutorialSteps';
-import { PoolSceneManager } from './scene/PoolSceneManager';
+import {
+  levelIntroVoiceId,
+  tipVoiceId,
+  tipVoiceScript,
+} from './data/voiceLines';
+import {
+  buildChallengeDeck,
+  CHALLENGE_ROUND_COUNT,
+  MAX_CHALLENGE_LIVES,
+  roundTurbulence,
+  scoreHotspotAnswer,
+  scoreRescueHit,
+} from './game/challenge';
+import { useTeacherMode } from './hooks/useTeacherMode';
+import { getLevelForSkill } from './levels/levels';
+import type { PoolSceneManager } from './scene/PoolSceneManager';
 import {
   BadgeId,
   CameraPreset,
@@ -48,48 +64,17 @@ import {
 } from './utils/voiceoverPlayer';
 
 const TOTAL_SAFETY_STARS = HOTSPOTS.length + 1;
-const CHALLENGE_HOTSPOT_COUNT = 5;
-const CHALLENGE_ROUND_COUNT = CHALLENGE_HOTSPOT_COUNT + 1;
-const MAX_CHALLENGE_LIVES = 3;
-const DEFAULT_QUESTION_DURATION_SEC = 7.5;
-const ESCALATING_TIME_LIMITS = [7.5, 7.0, 6.5, 6.0, 5.5];
-const ESCALATING_TURBULENCE = [0.25, 0.35, 0.45, 0.55, 0.65];
-
-function buildEscalatingChallengeDeck(): ChallengeQuestion[] {
-  const pool = [...CHALLENGE_QUESTIONS];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = pool[i];
-    pool[i] = pool[j];
-    pool[j] = tmp;
-  }
-
-  const hotspotRounds: ChallengeQuestion[] = pool
-    .slice(0, Math.min(CHALLENGE_HOTSPOT_COUNT, pool.length))
-    .map((q, idx) => ({
-      ...q,
-      kind: 'hotspot',
-      timeLimitSec:
-        ESCALATING_TIME_LIMITS[idx] ??
-        ESCALATING_TIME_LIMITS[ESCALATING_TIME_LIMITS.length - 1],
-    }));
-
-  const climaxRescueRound: ChallengeQuestion = {
-    id: 'q-final-rescue-throw',
-    kind: 'rescue-throw',
-    mode: 'indirect-rescue',
-    recommendedCamera: 'overview',
-    targetHotspotId: 'ir-buoy',
-    prompt:
-      'VÒNG CHUNG KẾT: Canh kim đúng vùng xanh lá để ném phao cứu bạn! Ném lệch hãy thử lại ngay trước khi hết giờ!',
-    hint: 'Canh kim vào vùng xanh lá ở giữa thanh ngắm!',
-    timeLimitSec: 12.0,
-  };
-
-  return [...hotspotRounds, climaxRescueRound];
-}
+const DEFAULT_QUESTION_DURATION_SEC = 12;
+/** Đồng hồ câu hỏi dừng tối đa chừng này giây khi Cá Voi Xanh đang đọc câu hỏi. */
+const MAX_PROMPT_PAUSE_MS = 9000;
+const SLOW_SPEED = 0.45;
+const NORMAL_SPEED = 1.0;
+const CALM_TURBULENCE = 0.25;
+const WAVY_TURBULENCE = 0.7;
 
 export default function App() {
+  const [teacherMode, toggleTeacherMode] = useTeacherMode();
+  const [sceneReady, setSceneReady] = useState<boolean>(false);
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const sceneManagerRef = useRef<PoolSceneManager | null>(null);
   const hotspotHandlesRef = useRef<Map<string, HotspotDomHandle>>(new Map());
@@ -97,6 +82,9 @@ export default function App() {
   const challengeAdvanceTimerRef = useRef<number | null>(null);
   const guideAutoAdvanceTimerRef = useRef<number | null>(null);
   const lastTickSecondRef = useRef<number>(99);
+  const questionStartedAtRef = useRef<number>(0);
+  const soundEnabledRef = useRef<boolean>(true);
+  const promptSpeakingRef = useRef<boolean>(false);
 
   const [mode, setMode] = useState<SkillMode>('back-float');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
@@ -216,6 +204,13 @@ export default function App() {
     ? TUTORIAL_STEPS[guideStepIndex] ?? null
     : null;
 
+  soundEnabledRef.current = soundEnabled;
+  const isPromptSpeaking =
+    currentQuestion !== null &&
+    voiceoverState.stepId === currentQuestion.id &&
+    (voiceoverState.status === 'loading' || voiceoverState.status === 'playing');
+  promptSpeakingRef.current = isPromptSpeaking;
+
   const avgReflexSec = useMemo(() => {
     if (reflexTimes.length === 0) return 0;
     const sum = reflexTimes.reduce((acc, v) => acc + v, 0);
@@ -289,14 +284,10 @@ export default function App() {
     (q: ChallengeQuestion, roundIndex: number) => {
       const duration = q.timeLimitSec ?? DEFAULT_QUESTION_DURATION_SEC;
       const isRescueRound = q.kind === 'rescue-throw';
-      const roundTurbulence = isRescueRound
-        ? 0.65
-        : ESCALATING_TURBULENCE[roundIndex] ??
-          ESCALATING_TURBULENCE[ESCALATING_TURBULENCE.length - 1];
 
       setMode(q.mode);
       setCameraPreset(q.recommendedCamera);
-      setTurbulence(roundTurbulence);
+      setTurbulence(roundTurbulence(q, roundIndex));
       setUnderwaterVisibility(q.recommendedCamera === 'underwater');
       setShowHotspots(!isRescueRound);
       setIsPaused(false);
@@ -310,6 +301,14 @@ export default function App() {
       setLastRescueMissDirection(null);
       setChallengeRescueAttempts(0);
       lastTickSecondRef.current = 99;
+      questionStartedAtRef.current = performance.now();
+
+      // Cá Voi Xanh đọc câu hỏi; đồng hồ chỉ chạy khi đọc xong
+      if (soundEnabledRef.current) {
+        void voiceoverPlayer.play(q.id, q.prompt);
+      } else {
+        voiceoverPlayer.stop();
+      }
 
       // Schedule camera preset slightly after mode sync so Three.js frames the exact zone cleanly
       window.setTimeout(() => {
@@ -444,11 +443,11 @@ export default function App() {
 
     const nextStep = TUTORIAL_STEPS[guideStepIndex + 1];
     if (nextStep) {
-      voiceoverPlayer.prefetchStep(nextStep.id);
+      voiceoverPlayer.prefetch(nextStep.id, nextStep.voiceScript);
     }
 
     if (autoVoiceEnabled && soundEnabled) {
-      void voiceoverPlayer.playStep(currentGuideStep.id);
+      void voiceoverPlayer.play(currentGuideStep.id, currentGuideStep.voiceScript);
     } else {
       voiceoverPlayer.stop();
     }
@@ -473,7 +472,7 @@ export default function App() {
     setChallengeUnlockedBadges([]);
     setLastRescueMissDirection(null);
 
-    const qs = buildEscalatingChallengeDeck();
+    const qs = buildChallengeDeck();
     if (qs.length === 0) return;
 
     setChallengeQuestions(qs);
@@ -497,6 +496,7 @@ export default function App() {
 
   const exitQuickChallenge = useCallback(() => {
     clearChallengeAdvanceTimer();
+    voiceoverPlayer.stop();
     setChallengeStatus('idle');
     setChallengeFeedback(null);
     setChallengeRevealedId(null);
@@ -513,6 +513,7 @@ export default function App() {
   }, [clearChallengeAdvanceTimer]);
 
   const finishChallenge = useCallback(() => {
+    voiceoverPlayer.stop();
     setChallengeStatus('summary');
     setIsQuestionLocked(false);
     setChallengeFeedback(null);
@@ -573,6 +574,12 @@ export default function App() {
     }
 
     const interval = window.setInterval(() => {
+      if (
+        promptSpeakingRef.current &&
+        performance.now() - questionStartedAtRef.current < MAX_PROMPT_PAUSE_MS
+      ) {
+        return;
+      }
       setTimeLeft((prev) => {
         const next = Math.max(0, Number((prev - 0.1).toFixed(1)));
         const secCeil = Math.ceil(next);
@@ -745,23 +752,41 @@ export default function App() {
     const container = canvasMountRef.current;
     if (!container) return;
 
-    const manager = new PoolSceneManager(container, {
-      onRescuePhaseChange: handleRescuePhaseChange,
-      onHotspotsProjected: handleHotspotsProjected,
-      onWebglError: (msg) => setWebglError(msg),
-    });
-    sceneManagerRef.current = manager;
+    // three.js (~700 kB) được tải sau khi giao diện đã hiện, để máy yếu
+    // không phải chờ màn hình trắng.
+    let manager: PoolSceneManager | null = null;
+    let cancelled = false;
 
-    // Automatically unlock Web Audio API on the very first user gesture
     const unlockOnce = () => {
-      manager.unlockAudio();
+      manager?.unlockAudio();
+      if (!manager) return;
       window.removeEventListener('pointerdown', unlockOnce);
       window.removeEventListener('keydown', unlockOnce);
     };
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', unlockOnce, { passive: true });
 
+    import('./scene/PoolSceneManager')
+      .then(({ PoolSceneManager: SceneManager }) => {
+        if (cancelled) return;
+        manager = new SceneManager(container, {
+          onRescuePhaseChange: handleRescuePhaseChange,
+          onHotspotsProjected: handleHotspotsProjected,
+          onWebglError: (msg) => setWebglError(msg),
+        });
+        sceneManagerRef.current = manager;
+        setSceneReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setWebglError(
+            'Không tải được bể bơi 3D. Con kiểm tra mạng rồi tải lại trang nhé!'
+          );
+        }
+      });
+
     return () => {
+      cancelled = true;
       window.removeEventListener('pointerdown', unlockOnce);
       window.removeEventListener('keydown', unlockOnce);
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
@@ -772,8 +797,9 @@ export default function App() {
         window.clearTimeout(guideAutoAdvanceTimerRef.current);
       }
       voiceoverPlayer.dispose();
-      manager.dispose();
+      manager?.dispose();
       sceneManagerRef.current = null;
+      setSceneReady(false);
     };
   }, [handleHotspotsProjected, handleRescuePhaseChange]);
 
@@ -841,11 +867,20 @@ export default function App() {
       showHotspots,
       isPaused,
     });
-  }, [mode, speed, turbulence, underwaterVisibility, showHotspots, isPaused]);
+  }, [
+    mode,
+    speed,
+    turbulence,
+    underwaterVisibility,
+    showHotspots,
+    isPaused,
+    sceneReady,
+  ]);
 
   useEffect(() => {
     sceneManagerRef.current?.setSoundEnabled(soundEnabled);
-  }, [soundEnabled]);
+    if (!soundEnabled) voiceoverPlayer.stop();
+  }, [soundEnabled, sceneReady]);
 
   useEffect(() => {
     haptics.setEnabled(hapticsEnabled);
@@ -933,6 +968,14 @@ export default function App() {
     setSelectedHotspotId(null);
     haptics.modeSwitch();
     sceneManagerRef.current?.playUiClick(1.05);
+
+    // Cá Voi Xanh giới thiệu màn chơi bằng giọng nói (trừ khi đang hướng dẫn)
+    if (!isGuideOpen && soundEnabled) {
+      const level = getLevelForSkill(nextMode);
+      void voiceoverPlayer.play(levelIntroVoiceId(level.id), level.intro);
+    } else if (!isGuideOpen) {
+      voiceoverPlayer.stop();
+    }
   };
 
   const handleCameraPresetChange = (preset: CameraPreset) => {
@@ -944,6 +987,41 @@ export default function App() {
         prev.underwaterExplored ? prev : { ...prev, underwaterExplored: true }
       );
     }
+  };
+
+  // Các nút to của giao diện trẻ em
+  const handleToggleUnderwaterView = () => {
+    const isOn = cameraPreset === 'underwater' || underwaterVisibility;
+    haptics.tap();
+    sceneManagerRef.current?.playUiClick(isOn ? 0.92 : 1.1);
+    if (isOn) {
+      setUnderwaterVisibility(false);
+      handleCameraPresetChange('overview');
+    } else {
+      setUnderwaterVisibility(true);
+      handleCameraPresetChange('underwater');
+    }
+  };
+
+  const handleToggleSlowMotion = () => {
+    setSpeed((prev) => (prev < 0.75 ? NORMAL_SPEED : SLOW_SPEED));
+    haptics.tap();
+    sceneManagerRef.current?.playUiClick(1.0);
+    completeCurrentGuideStep('step-sliders');
+  };
+
+  const handleToggleWaves = () => {
+    setTurbulence((prev) => (prev >= 0.5 ? CALM_TURBULENCE : WAVY_TURBULENCE));
+    haptics.tap();
+    sceneManagerRef.current?.playUiClick(1.04);
+    completeCurrentGuideStep('step-sliders');
+  };
+
+  const handleSpeakTip = (hotspotId: string) => {
+    const hotspot = HOTSPOTS.find((h) => h.id === hotspotId);
+    if (!hotspot) return;
+    haptics.tap();
+    void voiceoverPlayer.play(tipVoiceId(hotspot.id), tipVoiceScript(hotspot));
   };
 
   const handleSelectHotspot = (id: string | null) => {
@@ -960,10 +1038,9 @@ export default function App() {
 
       if (id === currentQuestion.targetHotspotId) {
         const elapsed = Math.max(0.2, questionDuration - timeLeft);
-        const speedBonus = Math.round(timeLeft * 14);
         const nextStreak = challengeStreak + 1;
-        const streakBonus = nextStreak >= 2 ? (nextStreak - 1) * 20 : 0;
-        const earned = 100 + speedBonus + streakBonus;
+        const earned = scoreHotspotAnswer(timeLeft, nextStreak);
+        voiceoverPlayer.stop();
 
         setIsQuestionLocked(true);
         setChallengeRevealedId(id);
@@ -1031,6 +1108,14 @@ export default function App() {
 
     // Normal exploration mode hotspot selection
     setSelectedHotspotId(id);
+    if (id && soundEnabled && !isGuideOpen) {
+      const hotspot = HOTSPOTS.find((h) => h.id === id);
+      if (hotspot) {
+        void voiceoverPlayer.play(tipVoiceId(hotspot.id), tipVoiceScript(hotspot));
+      }
+    } else if (!id && voiceoverState.stepId?.startsWith('meo-')) {
+      voiceoverPlayer.stop();
+    }
     if (id && !discoveredIds.has(id)) {
       const unlocked = updateProfileAndCheckBadges((prev) =>
         prev.discoveredHotspotIds.includes(id)
@@ -1104,10 +1189,8 @@ export default function App() {
 
     if (res.hit) {
       const elapsed = Math.max(0.2, questionDuration - timeLeft);
-      const speedBonus = Math.round(timeLeft * 12);
-      const firstTryBonus = challengeRescueAttempts === 0 ? 150 : 50;
       const nextStreak = challengeStreak + 1;
-      const earned = 150 + speedBonus + firstTryBonus;
+      const earned = scoreRescueHit(timeLeft, challengeRescueAttempts);
 
       setIsQuestionLocked(true);
       setLastRescueMissDirection(null);
@@ -1249,6 +1332,21 @@ export default function App() {
         aria-label="Khung cảnh mô phỏng 3D bể bơi sinh tồn Cá Voi Xanh"
       />
 
+      {!sceneReady && !webglError && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#d6eaf6]"
+        >
+          <span aria-hidden="true" className="animate-bounce text-6xl">
+            🐳
+          </span>
+          <span className="font-kid-display text-lg font-extrabold text-[#0369a1]">
+            Cá Voi Xanh đang bơi tới...
+          </span>
+        </div>
+      )}
+
       {/* Cheerful kid-friendly top header: single compact row on phones, full brand lockup on sm+ */}
       <header className="pointer-events-none fixed inset-x-2.5 top-[max(0.5rem,env(safe-area-inset-top))] z-20 flex items-center justify-between gap-1.5 sm:inset-x-auto sm:top-3.5 sm:left-3.5 sm:max-w-[calc(100vw-1.75rem)] sm:flex-wrap sm:justify-start sm:gap-2">
         <div className="pointer-events-auto inline-flex min-w-0 flex-1 items-center gap-2 rounded-2xl border-2 border-sky-300 bg-[#f4fbff]/96 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(3,105,161,0.18)] sm:flex-initial sm:gap-2.5 sm:px-3 sm:py-2">
@@ -1301,6 +1399,33 @@ export default function App() {
 
         {/* Utility action buttons: compact 40x40 icon buttons on mobile, full text+icon buttons on sm+ */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Chế độ giáo viên: phải giữ nút ~1 giây để trẻ không vô tình bật */}
+          <HoldButton
+            onHoldComplete={() => {
+              toggleTeacherMode();
+              haptics.modeSwitch();
+              sceneManagerRef.current?.playUiClick(1.2);
+            }}
+            ariaLabel={
+              teacherMode
+                ? 'Giữ để tắt chế độ giáo viên'
+                : 'Giữ để bật chế độ giáo viên'
+            }
+            title="Giữ 1 giây để bật/tắt chế độ giáo viên"
+            className={`btn-tactile font-kid-display pointer-events-auto flex h-10 min-w-10 items-center justify-center rounded-2xl border-2 border-b-[4px] px-2 text-xs font-bold shadow-[0_8px_20px_rgba(3,105,161,0.18)] whitespace-nowrap shrink-0 sm:h-auto sm:px-3 sm:py-2 ${
+              teacherMode
+                ? 'border-violet-700 bg-violet-500 text-white'
+                : 'border-sky-300 bg-[#f4fbff]/96 text-sky-800 hover:bg-white'
+            }`}
+          >
+            <span aria-hidden="true" className="text-base leading-none">
+              🧑‍🏫
+            </span>
+            <span className="hidden lg:inline">
+              {teacherMode ? 'Giáo viên' : 'Giữ: Giáo viên'}
+            </span>
+          </HoldButton>
+
           {/* Interactive Guided Tutorial launcher button */}
           <button
             type="button"
@@ -1412,6 +1537,12 @@ export default function App() {
         savedRecordId={savedRecordId}
         savedRank={savedRank}
         newlyUnlockedBadgeIds={challengeUnlockedBadges}
+        isPromptSpeaking={isPromptSpeaking}
+        onReplayPrompt={() => {
+          if (!currentQuestion) return;
+          haptics.tap();
+          void voiceoverPlayer.play(currentQuestion.id, currentQuestion.prompt);
+        }}
         onChallengeRescueThrow={handleChallengeRescueThrow}
         onSaveRecord={handleSaveLeaderboardRecord}
         onRestart={startQuickChallenge}
@@ -1456,7 +1587,10 @@ export default function App() {
         onPlayVoiceover={() => {
           if (!currentGuideStep) return;
           haptics.tap();
-          void voiceoverPlayer.playStep(currentGuideStep.id);
+          void voiceoverPlayer.play(
+            currentGuideStep.id,
+            currentGuideStep.voiceScript
+          );
         }}
         onStopVoiceover={() => {
           haptics.tap();
@@ -1515,6 +1649,13 @@ export default function App() {
         challengeWrongIds={challengeWrongIds}
         highlightHotspots={currentGuideStep?.highlight === 'hotspots'}
         onSelectHotspot={handleSelectHotspot}
+        onSpeakTip={handleSpeakTip}
+        isTipSpeaking={
+          !!selectedHotspotId &&
+          voiceoverState.stepId === tipVoiceId(selectedHotspotId) &&
+          voiceoverState.status !== 'idle' &&
+          voiceoverState.status !== 'error'
+        }
         registerHotspotHandle={registerHotspotHandle}
       />
 
@@ -1581,6 +1722,10 @@ export default function App() {
           sceneManagerRef.current?.playUiClick(0.9);
         }}
         onToggleChallenge={handleToggleChallenge}
+        teacherMode={teacherMode}
+        onToggleUnderwaterView={handleToggleUnderwaterView}
+        onToggleSlowMotion={handleToggleSlowMotion}
+        onToggleWaves={handleToggleWaves}
       />
     </main>
   );

@@ -1,3 +1,4 @@
+import { appBaseUrl } from './storageKeys';
 import { hasFreshRecording, VoiceManifest } from './voiceHash';
 
 export type VoiceoverStatus = 'idle' | 'loading' | 'playing' | 'error';
@@ -12,7 +13,8 @@ export interface VoiceoverState {
 
 type StateListener = (state: VoiceoverState) => void;
 
-const VOICE_DIR = '/audio/voiceover';
+/** Thư mục giọng đọc, theo đường dẫn gốc của app (vd. /hanh-trinh/audio/voiceover). */
+const VOICE_DIR = `${appBaseUrl()}audio/voiceover`;
 const IDLE_STATE: VoiceoverState = {
   status: 'idle',
   stepId: null,

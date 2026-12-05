@@ -5,8 +5,9 @@ import {
   UserProfileData,
 } from '../types';
 import { loadLastPlayerName } from './leaderboard';
+import { STORAGE_KEYS } from './storageKeys';
 
-const PROFILE_STORAGE_KEY = 'ca_voi_xanh_user_profile_v1';
+const PROFILE_STORAGE_KEY = STORAGE_KEYS.profile;
 
 const BACK_FLOAT_IDS = HOTSPOTS.filter((h) => h.mode === 'back-float').map(
   (h) => h.id

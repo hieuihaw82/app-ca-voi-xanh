@@ -1,7 +1,8 @@
 import { LeaderboardEntry } from '../types';
+import { STORAGE_KEYS } from './storageKeys';
 
-const LEADERBOARD_STORAGE_KEY = 'ca_voi_xanh_reflex_leaderboard_v1';
-const LAST_PLAYER_NAME_KEY = 'ca_voi_xanh_last_player_name_v1';
+const LEADERBOARD_STORAGE_KEY = STORAGE_KEYS.leaderboard;
+const LAST_PLAYER_NAME_KEY = STORAGE_KEYS.lastPlayerName;
 export const MAX_LEADERBOARD_ENTRIES = 5;
 
 function compareEntries(a: LeaderboardEntry, b: LeaderboardEntry): number {

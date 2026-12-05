@@ -1,0 +1,15 @@
+# Workers static assets: thư mục assets là dist-cf/, app nằm dưới /hanh-trinh/.
+
+# JS/CSS do Vite build có mã băm trong tên tệp → cache lâu dài.
+/hanh-trinh/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Giọng đọc: tên tệp WAV cố định, nội dung đổi khi thu lại → cache 1 ngày.
+/hanh-trinh/audio/*
+  Cache-Control: public, max-age=86400
+
+# Trang HTML luôn kiểm tra bản mới để nhận bản build mới ngay.
+/hanh-trinh/
+  Cache-Control: no-cache
+/hanh-trinh/index.html
+  Cache-Control: no-cache

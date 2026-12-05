@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
+import { STORAGE_KEYS } from '../utils/storageKeys';
 
-const STORAGE_KEY = 'ca_voi_xanh_che_do_giao_vien';
+const STORAGE_KEY = STORAGE_KEYS.teacherMode;
 
 function readStored(): boolean {
   try {

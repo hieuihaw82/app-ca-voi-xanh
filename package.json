@@ -7,13 +7,14 @@
   "scripts": {
     "dev": "vite --port 3000 --host",
     "build": "vite build",
+    "build:cf": "rm -rf dist-cf && vite build --outDir dist-cf/hanh-trinh --emptyOutDir && cp cloudflare/_headers dist-cf/_headers",
     "preview": "vite preview --port 3000",
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "verify": "npm run lint && npm test && npm run build",
     "giong-doc": "tsx scripts/tao-giong-doc.ts",
     "giong-doc:kiem-tra": "tsx scripts/tao-giong-doc.ts --kiem-tra",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist dist-cf"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",

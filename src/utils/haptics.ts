@@ -6,6 +6,29 @@
 class HapticFeedbackEngine {
   private enabled = true;
   private lastSliderTickMs = 0;
+  private sawUserGesture = false;
+
+  constructor() {
+    // Trình duyệt chặn (và báo lỗi) navigator.vibrate trước lần chạm đầu tiên của
+    // người dùng, nên chỉ rung sau khi đã có tương tác.
+    if (typeof window !== 'undefined') {
+      const mark = () => {
+        this.sawUserGesture = true;
+        window.removeEventListener('pointerdown', mark, true);
+        window.removeEventListener('keydown', mark, true);
+      };
+      window.addEventListener('pointerdown', mark, { capture: true, passive: true });
+      window.addEventListener('keydown', mark, { capture: true, passive: true });
+    }
+  }
+
+  private hasUserGesture(): boolean {
+    if (this.sawUserGesture) return true;
+    const activation = (navigator as Navigator & {
+      userActivation?: { hasBeenActive: boolean };
+    }).userActivation;
+    return activation?.hasBeenActive ?? false;
+  }
 
   public isSupported(): boolean {
     return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
@@ -15,7 +38,7 @@ class HapticFeedbackEngine {
     this.enabled = enabled;
     if (enabled) {
       this.tap();
-    } else if (this.isSupported()) {
+    } else if (this.isSupported() && this.hasUserGesture()) {
       try {
         navigator.vibrate(0);
       } catch {
@@ -29,7 +52,7 @@ class HapticFeedbackEngine {
   }
 
   private pulse(pattern: number | number[]): void {
-    if (!this.enabled || !this.isSupported()) return;
+    if (!this.enabled || !this.isSupported() || !this.hasUserGesture()) return;
     try {
       navigator.vibrate(pattern);
     } catch {

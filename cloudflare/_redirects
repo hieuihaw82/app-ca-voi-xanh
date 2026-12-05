@@ -1,0 +1,4 @@
+# Workers static assets: chuyển /hanh-trinh (thiếu / cuối) về /hanh-trinh/.
+/hanh-trinh /hanh-trinh/ 301
+# Chỉ có tác dụng trên workers.dev (route tên miền thật là cavoixanhkontum.com/hanh-trinh*).
+/ /hanh-trinh/ 302
